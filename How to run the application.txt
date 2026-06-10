@@ -1,0 +1,30 @@
+Dark cinematic React UI — navbar with city selector, search, auth state
+10 pages: Home, Movies, Movie Detail, Seat Selector, Booking, My Bookings, Search, Admin Dashboard, Login, Register
+JWT auth context with localStorage token injection on every API call
+Interactive seat grid (REGULAR/PREMIUM/VIP, booked seats greyed)
+Full Razorpay checkout flow (dynamic SDK load → modal → server signature verify)
+Spring Boot Backend (run via Docker)
+
+9 controllers: Auth, Movies, Cities, Theatres, Shows, Bookings, Payments, Search, Admin
+Pessimistic seat locking (SELECT FOR UPDATE on booked_seats) — zero double-bookings
+Redis caching with per-region TTLs (30s for seat layouts, 30min for movies, 24h for cities)
+Kafka event streaming: booking-events, payment-events, notifications (3 topics)
+Razorpay HMAC-SHA256 signature verification
+Scheduled job expires stale pending bookings every 60s
+JWT security with @PreAuthorize role guards
+DevOps (all configured)
+
+docker-compose.yml — MySQL + Redis + Kafka + Zookeeper + Spring Boot + Nginx + Grafana + Prometheus
+k8s/ — Namespace, StatefulSet (MySQL), Deployments, ConfigMap, Secrets template, Ingress, HPA (2–10 replicas)
+.github/workflows/ci-cd.yml — Test → SonarQube → Docker build/push → K8s rolling deploy
+jenkins/Jenkinsfile — Full pipeline with JaCoCo coverage + quality gate
+sonar-project.properties — SonarQube config with JaCoCo XML report path
+nginx/nginx.conf — Rate limiting, security headers, /api/* proxy to backend
+monitoring/prometheus.yml — Scrapes backend actuator + MySQL/Redis/Kafka exporters
+To run locally:
+
+cp .env.example .env
+# Add your RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET
+docker-compose up -d
+# Frontend → http://localhost:80
+# Grafana  → http://localhost:3001 (admin/admin)
