@@ -1,0 +1,75 @@
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: bms-mysql
+  namespace: bookmyshow
+spec:
+  serviceName: bms-mysql
+  replicas: 1
+  selector:
+    matchLabels:
+      app: bms-mysql
+  template:
+    metadata:
+      labels:
+        app: bms-mysql
+    spec:
+      containers:
+        - name: mysql
+          image: mysql:8.0
+          env:
+            - name: MYSQL_ROOT_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: bms-secrets
+                  key: mysql-root-password
+            - name: MYSQL_DATABASE
+              value: bookmyshow
+            - name: MYSQL_USER
+              valueFrom:
+                secretKeyRef:
+                  name: bms-secrets
+                  key: db-username
+            - name: MYSQL_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: bms-secrets
+                  key: db-password
+          ports:
+            - containerPort: 3306
+          volumeMounts:
+            - name: mysql-storage
+              mountPath: /var/lib/mysql
+          resources:
+            requests:
+              memory: "512Mi"
+              cpu: "250m"
+            limits:
+              memory: "1Gi"
+              cpu: "500m"
+          livenessProbe:
+            exec:
+              command: ["mysqladmin", "ping", "-h", "localhost"]
+            initialDelaySeconds: 30
+            periodSeconds: 10
+  volumeClaimTemplates:
+    - metadata:
+        name: mysql-storage
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        resources:
+          requests:
+            storage: 10Gi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: bms-mysql
+  namespace: bookmyshow
+spec:
+  selector:
+    app: bms-mysql
+  ports:
+    - port: 3306
+      targetPort: 3306
+  clusterIP: None

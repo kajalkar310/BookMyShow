@@ -1,0 +1,46 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: bms-redis
+  namespace: bookmyshow
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: bms-redis
+  template:
+    metadata:
+      labels:
+        app: bms-redis
+    spec:
+      containers:
+        - name: redis
+          image: redis:7-alpine
+          command: ["redis-server", "--maxmemory", "256mb", "--maxmemory-policy", "allkeys-lru"]
+          ports:
+            - containerPort: 6379
+          resources:
+            requests:
+              memory: "128Mi"
+              cpu: "100m"
+            limits:
+              memory: "512Mi"
+              cpu: "250m"
+          livenessProbe:
+            exec:
+              command: ["redis-cli", "ping"]
+            initialDelaySeconds: 15
+            periodSeconds: 10
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: bms-redis-svc
+  namespace: bookmyshow
+spec:
+  selector:
+    app: bms-redis
+  ports:
+    - port: 6379
+      targetPort: 6379
+  type: ClusterIP

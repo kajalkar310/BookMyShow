@@ -1,0 +1,2 @@
+- [api-client-react exports](api-client-react-exports.md) — package needs both "." and "./src/custom-fetch" exports; deep path import breaks Vite without the export entry.
+- [BookMyShow architecture](bookmyshow-arch.md) — Spring Boot context-path is /api; Kafka is fire-and-forget; Redis seatLayouts TTL is 30s.

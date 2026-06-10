@@ -1,0 +1,141 @@
+pipeline {
+    agent any
+
+    tools {
+        jdk 'JDK-21'
+        maven 'Maven-3.9'
+        nodejs 'NodeJS-20'
+    }
+
+    environment {
+        DOCKER_REGISTRY = 'your-registry.io'
+        BACKEND_IMAGE = "${DOCKER_REGISTRY}/bookmyshow/backend"
+        SONAR_URL = credentials('sonar-url')
+        SONAR_TOKEN = credentials('sonar-token')
+        RAZORPAY_KEY_ID = credentials('razorpay-key-id')
+        RAZORPAY_KEY_SECRET = credentials('razorpay-key-secret')
+    }
+
+    stages {
+        stage('Checkout') {
+            steps {
+                checkout scm
+                echo "Building branch: ${env.BRANCH_NAME}"
+            }
+        }
+
+        stage('Backend Tests') {
+            steps {
+                dir('backend') {
+                    sh './mvnw test -B'
+                }
+            }
+            post {
+                always {
+                    junit 'backend/target/surefire-reports/**/*.xml'
+                    jacoco(
+                        execPattern: 'backend/target/jacoco.exec',
+                        classPattern: 'backend/target/classes',
+                        sourcePattern: 'backend/src/main/java'
+                    )
+                }
+            }
+        }
+
+        stage('Frontend Build') {
+            steps {
+                sh 'npm install -g pnpm'
+                sh 'pnpm install --frozen-lockfile'
+                sh 'pnpm run typecheck'
+                sh 'PORT=3000 BASE_PATH=/ pnpm --filter @workspace/bookmyshow run build'
+            }
+        }
+
+        stage('SonarQube Analysis') {
+            when {
+                branch 'main'
+            }
+            steps {
+                dir('backend') {
+                    sh """
+                        ./mvnw sonar:sonar \\
+                            -Dsonar.projectKey=bookmyshow \\
+                            -Dsonar.host.url=${SONAR_URL} \\
+                            -Dsonar.login=${SONAR_TOKEN} \\
+                            -DskipTests
+                    """
+                }
+            }
+        }
+
+        stage('SonarQube Quality Gate') {
+            when {
+                branch 'main'
+            }
+            steps {
+                timeout(time: 5, unit: 'MINUTES') {
+                    waitForQualityGate abortPipeline: true
+                }
+            }
+        }
+
+        stage('Build Backend Docker Image') {
+            when {
+                branch 'main'
+            }
+            steps {
+                dir('backend') {
+                    sh """
+                        docker build -t ${BACKEND_IMAGE}:${BUILD_NUMBER} .
+                        docker tag ${BACKEND_IMAGE}:${BUILD_NUMBER} ${BACKEND_IMAGE}:latest
+                    """
+                }
+            }
+        }
+
+        stage('Push Docker Images') {
+            when {
+                branch 'main'
+            }
+            steps {
+                withCredentials([usernamePassword(credentialsId: 'docker-credentials',
+                                                  usernameVariable: 'DOCKER_USER',
+                                                  passwordVariable: 'DOCKER_PASS')]) {
+                    sh """
+                        echo ${DOCKER_PASS} | docker login ${DOCKER_REGISTRY} -u ${DOCKER_USER} --password-stdin
+                        docker push ${BACKEND_IMAGE}:${BUILD_NUMBER}
+                        docker push ${BACKEND_IMAGE}:latest
+                    """
+                }
+            }
+        }
+
+        stage('Deploy to Kubernetes') {
+            when {
+                branch 'main'
+            }
+            steps {
+                withKubeConfig([credentialsId: 'k8s-credentials']) {
+                    sh """
+                        kubectl set image deployment/bms-backend \\
+                            backend=${BACKEND_IMAGE}:${BUILD_NUMBER} \\
+                            -n bookmyshow
+                        kubectl rollout status deployment/bms-backend -n bookmyshow
+                    """
+                }
+            }
+        }
+    }
+
+    post {
+        success {
+            echo "Pipeline succeeded for branch ${env.BRANCH_NAME}"
+        }
+        failure {
+            echo "Pipeline failed for branch ${env.BRANCH_NAME}"
+        }
+        always {
+            cleanWs()
+        }
+    }
+}

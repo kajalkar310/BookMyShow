@@ -1,22 +1,39 @@
 openapi: 3.1.0
 info:
-  # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: BookMyShow API specification
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: auth
+    description: Authentication
+  - name: movies
+    description: Movie operations
+  - name: cities
+    description: City operations
+  - name: theatres
+    description: Theatre operations
+  - name: shows
+    description: Show operations
+  - name: bookings
+    description: Booking operations
+  - name: payments
+    description: Payment operations
+  - name: search
+    description: Search operations
+  - name: admin
+    description: Admin operations
+
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -24,6 +41,445 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /auth/register:
+    post:
+      operationId: register
+      tags: [auth]
+      summary: Register a new user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegisterInput"
+      responses:
+        "201":
+          description: Registered
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+
+  /auth/login:
+    post:
+      operationId: login
+      tags: [auth]
+      summary: Login
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginInput"
+      responses:
+        "200":
+          description: Logged in
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+
+  /auth/me:
+    get:
+      operationId: getMe
+      tags: [auth]
+      summary: Get current user
+      responses:
+        "200":
+          description: Current user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+
+  /movies:
+    get:
+      operationId: listMovies
+      tags: [movies]
+      summary: List all movies
+      parameters:
+        - in: query
+          name: language
+          schema:
+            type: string
+        - in: query
+          name: genre
+          schema:
+            type: string
+        - in: query
+          name: cityId
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: List of movies
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Movie"
+    post:
+      operationId: createMovie
+      tags: [admin]
+      summary: Create a movie (admin)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MovieInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Movie"
+
+  /movies/{movieId}:
+    get:
+      operationId: getMovie
+      tags: [movies]
+      summary: Get movie by ID
+      parameters:
+        - in: path
+          name: movieId
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Movie details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Movie"
+    put:
+      operationId: updateMovie
+      tags: [admin]
+      summary: Update movie (admin)
+      parameters:
+        - in: path
+          name: movieId
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MovieInput"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Movie"
+
+  /movies/featured:
+    get:
+      operationId: getFeaturedMovies
+      tags: [movies]
+      summary: Get featured/trending movies
+      responses:
+        "200":
+          description: Featured movies
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Movie"
+
+  /cities:
+    get:
+      operationId: listCities
+      tags: [cities]
+      summary: List all cities
+      responses:
+        "200":
+          description: List of cities
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/City"
+
+  /cities/{cityId}:
+    get:
+      operationId: getCity
+      tags: [cities]
+      summary: Get city by ID
+      parameters:
+        - in: path
+          name: cityId
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: City details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/City"
+
+  /theatres:
+    get:
+      operationId: listTheatres
+      tags: [theatres]
+      summary: List theatres (optionally by city)
+      parameters:
+        - in: query
+          name: cityId
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: List of theatres
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Theatre"
+
+  /theatres/{theatreId}:
+    get:
+      operationId: getTheatre
+      tags: [theatres]
+      summary: Get theatre by ID
+      parameters:
+        - in: path
+          name: theatreId
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Theatre details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Theatre"
+
+  /shows/movie:
+    get:
+      operationId: getShowsByMovie
+      tags: [shows]
+      summary: Get shows for a movie
+      parameters:
+        - in: query
+          name: movieId
+          required: true
+          schema:
+            type: integer
+        - in: query
+          name: cityId
+          schema:
+            type: integer
+        - in: query
+          name: date
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Shows grouped by theatre
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/TheatreShows"
+
+  /shows/{showId}:
+    get:
+      operationId: getShow
+      tags: [shows]
+      summary: Get show details
+      parameters:
+        - in: path
+          name: showId
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Show details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ShowDetail"
+
+  /shows/{showId}/seats:
+    get:
+      operationId: getShowSeats
+      tags: [shows]
+      summary: Get seat availability for a show
+      parameters:
+        - in: path
+          name: showId
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Seat layout with availability
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SeatLayout"
+
+  /bookings:
+    post:
+      operationId: createBooking
+      tags: [bookings]
+      summary: Create a booking (locks seats)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BookingInput"
+      responses:
+        "201":
+          description: Booking created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Booking"
+    get:
+      operationId: getUserBookings
+      tags: [bookings]
+      summary: Get current user's bookings
+      responses:
+        "200":
+          description: User bookings
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Booking"
+
+  /bookings/{bookingId}:
+    get:
+      operationId: getBooking
+      tags: [bookings]
+      summary: Get booking by ID
+      parameters:
+        - in: path
+          name: bookingId
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Booking details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Booking"
+
+  /bookings/{bookingId}/cancel:
+    post:
+      operationId: cancelBooking
+      tags: [bookings]
+      summary: Cancel a booking
+      parameters:
+        - in: path
+          name: bookingId
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Cancelled
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Booking"
+
+  /payments/create-order:
+    post:
+      operationId: createPaymentOrder
+      tags: [payments]
+      summary: Create Razorpay order for a booking
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PaymentOrderInput"
+      responses:
+        "200":
+          description: Razorpay order
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PaymentOrder"
+
+  /payments/verify:
+    post:
+      operationId: verifyPayment
+      tags: [payments]
+      summary: Verify Razorpay payment and confirm booking
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PaymentVerifyInput"
+      responses:
+        "200":
+          description: Payment verified
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Booking"
+
+  /search:
+    get:
+      operationId: search
+      tags: [search]
+      summary: Search movies, cities, theatres, actors
+      parameters:
+        - in: query
+          name: q
+          required: true
+          schema:
+            type: string
+        - in: query
+          name: type
+          schema:
+            type: string
+            enum: [movie, city, theatre, actor, all]
+      responses:
+        "200":
+          description: Search results
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SearchResults"
+
+  /dashboard/stats:
+    get:
+      operationId: getDashboardStats
+      tags: [admin]
+      summary: Get admin dashboard stats
+      responses:
+        "200":
+          description: Dashboard statistics
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardStats"
+
 components:
   schemas:
     HealthStatus:
@@ -31,6 +487,412 @@ components:
       properties:
         status:
           type: string
-      required:
-        - status
+      required: [status]
 
+    RegisterInput:
+      type: object
+      required: [name, email, phone, password]
+      properties:
+        name:
+          type: string
+          minLength: 2
+        email:
+          type: string
+          format: email
+        phone:
+          type: string
+        password:
+          type: string
+          minLength: 6
+
+    LoginInput:
+      type: object
+      required: [email, password]
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+
+    AuthResponse:
+      type: object
+      required: [token, user]
+      properties:
+        token:
+          type: string
+        user:
+          $ref: "#/components/schemas/User"
+
+    User:
+      type: object
+      required: [id, name, email, phone, role]
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        email:
+          type: string
+        phone:
+          type: string
+        role:
+          type: string
+          enum: [USER, ADMIN]
+
+    Actor:
+      type: object
+      required: [id, name]
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        bio:
+          type: ["string", "null"]
+        imageUrl:
+          type: ["string", "null"]
+
+    Movie:
+      type: object
+      required: [id, title, genre, language, duration, releaseDate, rating]
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        description:
+          type: ["string", "null"]
+        genre:
+          type: string
+        language:
+          type: string
+        duration:
+          type: integer
+        releaseDate:
+          type: string
+        rating:
+          type: number
+        posterUrl:
+          type: ["string", "null"]
+        trailerUrl:
+          type: ["string", "null"]
+        actors:
+          type: array
+          items:
+            $ref: "#/components/schemas/Actor"
+        status:
+          type: string
+          enum: [UPCOMING, NOW_SHOWING, ENDED]
+
+    MovieInput:
+      type: object
+      required: [title, genre, language, duration, releaseDate]
+      properties:
+        title:
+          type: string
+        description:
+          type: string
+        genre:
+          type: string
+        language:
+          type: string
+        duration:
+          type: integer
+        releaseDate:
+          type: string
+        rating:
+          type: number
+        posterUrl:
+          type: string
+        trailerUrl:
+          type: string
+        status:
+          type: string
+          enum: [UPCOMING, NOW_SHOWING, ENDED]
+        actorIds:
+          type: array
+          items:
+            type: integer
+
+    City:
+      type: object
+      required: [id, name, state]
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        state:
+          type: string
+
+    Seat:
+      type: object
+      required: [id, row, number, type, isBooked]
+      properties:
+        id:
+          type: integer
+        row:
+          type: string
+        number:
+          type: integer
+        type:
+          type: string
+          enum: [REGULAR, PREMIUM, VIP]
+        isBooked:
+          type: boolean
+        isLocked:
+          type: boolean
+        price:
+          type: number
+
+    Screen:
+      type: object
+      required: [id, name, totalSeats]
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        totalSeats:
+          type: integer
+
+    Theatre:
+      type: object
+      required: [id, name, address, city]
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        address:
+          type: string
+        city:
+          $ref: "#/components/schemas/City"
+        screens:
+          type: array
+          items:
+            $ref: "#/components/schemas/Screen"
+
+    Show:
+      type: object
+      required: [id, startTime, endTime, language, format, regularPrice, premiumPrice, vipPrice]
+      properties:
+        id:
+          type: integer
+        startTime:
+          type: string
+        endTime:
+          type: string
+        language:
+          type: string
+        format:
+          type: string
+          enum: [2D, 3D, IMAX, 4DX]
+        regularPrice:
+          type: number
+        premiumPrice:
+          type: number
+        vipPrice:
+          type: number
+        availableSeats:
+          type: integer
+
+    TheatreShows:
+      type: object
+      required: [theatre, shows]
+      properties:
+        theatre:
+          $ref: "#/components/schemas/Theatre"
+        shows:
+          type: array
+          items:
+            $ref: "#/components/schemas/Show"
+
+    ShowDetail:
+      type: object
+      required: [id, movie, screen, theatre, startTime, endTime, language, format, regularPrice, premiumPrice, vipPrice]
+      properties:
+        id:
+          type: integer
+        movie:
+          $ref: "#/components/schemas/Movie"
+        screen:
+          $ref: "#/components/schemas/Screen"
+        theatre:
+          $ref: "#/components/schemas/Theatre"
+        startTime:
+          type: string
+        endTime:
+          type: string
+        language:
+          type: string
+        format:
+          type: string
+          enum: [2D, 3D, IMAX, 4DX]
+        regularPrice:
+          type: number
+        premiumPrice:
+          type: number
+        vipPrice:
+          type: number
+
+    SeatLayout:
+      type: object
+      required: [showId, seats, seatCategories]
+      properties:
+        showId:
+          type: integer
+        seats:
+          type: array
+          items:
+            $ref: "#/components/schemas/Seat"
+        seatCategories:
+          type: array
+          items:
+            $ref: "#/components/schemas/SeatCategory"
+
+    SeatCategory:
+      type: object
+      required: [type, price, available, total]
+      properties:
+        type:
+          type: string
+          enum: [REGULAR, PREMIUM, VIP]
+        price:
+          type: number
+        available:
+          type: integer
+        total:
+          type: integer
+
+    BookedSeat:
+      type: object
+      required: [id, row, number, type, price]
+      properties:
+        id:
+          type: integer
+        row:
+          type: string
+        number:
+          type: integer
+        type:
+          type: string
+        price:
+          type: number
+
+    BookingInput:
+      type: object
+      required: [showId, seatIds]
+      properties:
+        showId:
+          type: integer
+        seatIds:
+          type: array
+          items:
+            type: integer
+
+    Booking:
+      type: object
+      required: [id, status, totalAmount, createdAt]
+      properties:
+        id:
+          type: integer
+        show:
+          $ref: "#/components/schemas/ShowDetail"
+        seats:
+          type: array
+          items:
+            $ref: "#/components/schemas/BookedSeat"
+        status:
+          type: string
+          enum: [PENDING, CONFIRMED, CANCELLED, EXPIRED]
+        totalAmount:
+          type: number
+        razorpayOrderId:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+
+    PaymentOrderInput:
+      type: object
+      required: [bookingId]
+      properties:
+        bookingId:
+          type: integer
+
+    PaymentOrder:
+      type: object
+      required: [orderId, amount, currency, key]
+      properties:
+        orderId:
+          type: string
+        amount:
+          type: number
+        currency:
+          type: string
+        key:
+          type: string
+        bookingId:
+          type: integer
+
+    PaymentVerifyInput:
+      type: object
+      required: [razorpayOrderId, razorpayPaymentId, razorpaySignature, bookingId]
+      properties:
+        razorpayOrderId:
+          type: string
+        razorpayPaymentId:
+          type: string
+        razorpaySignature:
+          type: string
+        bookingId:
+          type: integer
+
+    SearchResult:
+      type: object
+      required: [type, id, title]
+      properties:
+        type:
+          type: string
+          enum: [movie, city, theatre, actor]
+        id:
+          type: integer
+        title:
+          type: string
+        subtitle:
+          type: ["string", "null"]
+        imageUrl:
+          type: ["string", "null"]
+
+    SearchResults:
+      type: object
+      required: [results, total]
+      properties:
+        results:
+          type: array
+          items:
+            $ref: "#/components/schemas/SearchResult"
+        total:
+          type: integer
+
+    DashboardStats:
+      type: object
+      required: [totalBookings, totalRevenue, activeMovies, totalUsers, recentBookings, topMovies]
+      properties:
+        totalBookings:
+          type: integer
+        totalRevenue:
+          type: number
+        activeMovies:
+          type: integer
+        totalUsers:
+          type: integer
+        recentBookings:
+          type: array
+          items:
+            $ref: "#/components/schemas/Booking"
+        topMovies:
+          type: array
+          items:
+            $ref: "#/components/schemas/Movie"
